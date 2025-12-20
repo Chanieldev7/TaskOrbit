@@ -81,12 +81,16 @@ export default function KanbanPage() {
 
   useEffect(() => { load(); }, []);
   async function load() {
-    const [tRes, uRes, cRes] = await Promise.all([
-      api.get("/tasks"), api.get("/users"), api.get("/categories"),
-    ]);
-    setTasks(tRes.data.data);
-    setUsers(uRes.data.data);
-    setCategories(cRes.data.data);
+    try {
+      const [tRes, uRes, cRes] = await Promise.all([
+        api.get("/tasks"), api.get("/users"), api.get("/categories"),
+      ]);
+      setTasks(tRes.data.data);
+      setUsers(uRes.data.data);
+      setCategories(cRes.data.data);
+    } catch (e) {
+      console.error("Load failed", e);
+    }
   }
 
   const tasksByStage = useMemo(() => {
@@ -159,7 +163,9 @@ export default function KanbanPage() {
     }
   };
 
-  // ---------- Drag Logic ----------
+  // ---------- Drag Logic & Auto Scroll ----------
+
+  // Detectar en qué columna se soltó
   const detectStageFromPoint = (x, y) => {
     for (const stage of STAGES) {
       const elm = colRefs.current[stage];
@@ -168,6 +174,35 @@ export default function KanbanPage() {
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return stage;
     }
     return null;
+  };
+
+  // Función para hacer scroll automático al arrastrar cerca de los bordes
+  const handleDrag = (e) => {
+    const container = boardRef.current;
+    if (!container) return;
+
+    const { clientX, clientY } = e;
+    const edgeSize = 100; // Distancia en px desde el borde para activar
+    const step = 15;      // Velocidad del scroll
+
+    // 1. Scroll Horizontal (Mueve el contenedor del tablero)
+    const containerRect = container.getBoundingClientRect();
+
+    // Si estamos cerca del borde izquierdo del contenedor/pantalla
+    if (clientX < containerRect.left + edgeSize || clientX < edgeSize) {
+      container.scrollLeft -= step;
+    }
+    // Si estamos cerca del borde derecho
+    else if (clientX > containerRect.right - edgeSize || clientX > window.innerWidth - edgeSize) {
+      container.scrollLeft += step;
+    }
+
+    // 2. Scroll Vertical (Mueve la ventana entera)
+    if (clientY < edgeSize) {
+      window.scrollBy(0, -step);
+    } else if (clientY > window.innerHeight - edgeSize) {
+      window.scrollBy(0, step);
+    }
   };
 
   const handleDragStop = async (task, e, data) => {
@@ -202,6 +237,7 @@ export default function KanbanPage() {
       <Draggable
         key={`${task.id}-${dragRerenderKey}`}
         nodeRef={draggableNodeRef}
+        onDrag={handleDrag} // <--- Conectamos el auto-scroll aquí
         onStop={(e, data) => handleDragStop(task, e, data)}
         cancel=".no-drag"
       >
@@ -213,11 +249,12 @@ export default function KanbanPage() {
             borderRadius: 0,
             cursor: "grab",
             boxShadow: 0,
-            opacity: 0.6,
+            opacity: 0.9,
             borderLeft: `4px solid ${category?.color || theme.palette.grey[400]}`,
-            "&:hover": { opacity: 1 },
-            "&.dragging": { opacity: 1, transform: "scale(1.01)" },
+            "&:hover": { opacity: 1, boxShadow: 2 },
+            "&.dragging": { opacity: 1, transform: "scale(1.02)", zIndex: 9999 },
             bgcolor: theme.palette.background.paper,
+            position: "relative" // Importante para Draggable
           }}
         >
           <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1}>
@@ -234,7 +271,6 @@ export default function KanbanPage() {
 
           <Box display="flex" justifyContent="space-between" alignItems="center">
             <Stack direction="row" spacing={1}>
-              {/* show derived points */}
               {derivedPoints != null && (
                 <Chip
                   label={`${derivedPoints} pts`}
@@ -275,7 +311,6 @@ export default function KanbanPage() {
                   </Typography>
                 </Grid>
 
-                {/* show derived points in details */}
                 <Grid item xs={12} sm={6}>
                   <Typography variant="caption" color="text.secondary">Story points</Typography>
                   <Typography variant="body2" fontWeight={700}>
@@ -298,7 +333,6 @@ export default function KanbanPage() {
                 )}
               </Grid>
 
-              {/* ---- Edit / Delete actions ---- */}
               <Divider sx={{ my: 1.25 }} />
               <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
                 <Button
@@ -336,58 +370,48 @@ export default function KanbanPage() {
     return (
       <Box
         ref={(el) => { colRefs.current[stage] = el; }}
-        sx={{ p: { xs: 0.5, md: 1 }, width: "100%", flexShrink: 0, minHeight: 560 }}
+        sx={{
+          p: 1,
+          height: "100%", // Ocupar todo el alto disponible del contenedor padre
+          display: "flex",
+          flexDirection: "column"
+        }}
       >
         <Card
           sx={{
-            p: { xs: 1, md: 1.25 },
-            mb: { xs: 1, md: 2 },
+            p: 1.25,
+            mb: 2,
             border: 0,
             borderRadius: 0,
-            bgcolor: `${config.color}10`
+            bgcolor: `${config.color}10`,
+            flexShrink: 0
           }}
         >
           <Box display="flex" alignItems="center" justifyContent="space-between">
             <Box display="flex" alignItems="center" gap={1}>
               <Box sx={{ color: config.color }}>{config.icon}</Box>
-
-              {/* label + points like your example */}
               <Box display="flex" alignItems="baseline" gap={0.75}>
-                <Typography
-                  variant="subtitle1"
-                  fontWeight={900}
-                  sx={{ color: config.color, lineHeight: 1 }}
-                >
+                <Typography variant="subtitle1" fontWeight={900} sx={{ color: config.color, lineHeight: 1 }}>
                   {config.label}
                 </Typography>
-
                 {pts != null && (
-                  <Typography
-                    variant="caption"
-                    fontWeight={800}
-                    sx={{
-                      color: config.color,
-                      opacity: 0.85,
-                      fontSize: "0.7rem",
-                    }}
-                  >
+                  <Typography variant="caption" fontWeight={800} sx={{ color: config.color, opacity: 0.85, fontSize: "0.7rem" }}>
                     ({pts} pts)
                   </Typography>
                 )}
               </Box>
             </Box>
-
             <Chip label={tasksInStage.length} size="small" sx={{ bgcolor: config.color, color: "white", fontWeight: 700 }} />
           </Box>
         </Card>
 
-        <Box>
+        <Box sx={{ flexGrow: 1, minHeight: "200px" }}>
           {tasksInStage.map((task) => <TaskCard key={task.id} task={task} />)}
           {tasksInStage.length === 0 && (
             <Card
               variant="outlined"
               sx={{
-                p: { xs: 1.5, md: 2 },
+                p: 2,
                 borderRadius: 0,
                 textAlign: "center",
                 color: "text.disabled",
@@ -405,8 +429,9 @@ export default function KanbanPage() {
   };
 
   return (
-    <Box sx={{ p: { xs: 0, sm: 0, md: 0 } }}>
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={2} px={isMobile ? 1 : 0}>
+    <Box sx={{ p: 0, height: "100vh", display: "flex", flexDirection: "column" }}>
+      {/* Header */}
+      <Box display="flex" justifyContent="space-between" alignItems="center" mb={2} px={2} pt={2}>
         <Typography variant="h5" fontWeight={800}>Kanban Board</Typography>
         <Button
           variant="contained"
@@ -418,18 +443,37 @@ export default function KanbanPage() {
         </Button>
       </Box>
 
+      {/* LAYOUT TABLERO HORIZONTAL 
+         - overflowX: auto permite el scroll lateral
+         - flexDirection: row fuerza que las columnas estén lado a lado
+      */}
       <Box
         ref={boardRef}
         sx={{
           display: "flex",
-          flexDirection: { xs: "column", md: "row" },
-          gap: { xs: 1, md: 2 },
-          pb: 1,
-          overflowX: "hidden",
+          flexDirection: "row", // SIEMPRE en fila
+          gap: 2,
+          px: 2,
+          pb: 2,
+          overflowX: "auto", // Scroll horizontal
+          overflowY: "hidden", // El scroll vertical lo maneja cada columna si fuera necesario, o la ventana
+          height: "100%",
+          alignItems: "flex-start",
+          // Scrollbars bonitos (opcional, para webkit)
+          "&::-webkit-scrollbar": { height: 8 },
+          "&::-webkit-scrollbar-thumb": { backgroundColor: "#ccc", borderRadius: 4 }
         }}
       >
         {STAGES.map((stage) => (
-          <Box key={stage} sx={{ width: { xs: "100%", md: "25%" } }}>
+          <Box
+            key={stage}
+            sx={{
+              minWidth: "300px", // Ancho fijo mínimo
+              width: "320px",    // Ancho preferido
+              flexShrink: 0,     // No encogerse
+              height: "100%"
+            }}
+          >
             <KanbanColumn stage={stage} />
           </Box>
         ))}
@@ -502,8 +546,6 @@ export default function KanbanPage() {
                     ))}
                   </Select>
                 </FormControl>
-
-                {/* show derived points under stage (no input) */}
                 <Typography variant="caption" color="text.secondary" sx={{ mt: 0.75, display: "block" }}>
                   Story points: <strong>{pointsForStage(form.stage)} pts</strong> (auto by stage)
                 </Typography>
@@ -557,10 +599,7 @@ export default function KanbanPage() {
                   </Select>
                 </FormControl>
               </Grid>
-
-              {/* Removed Story points input entirely */}
             </Grid>
-
             <Typography variant="caption" color="text.secondary">
               Tip: Press <strong>Ctrl/⌘+Enter</strong> to {editing ? "save changes" : "create"}.
             </Typography>
