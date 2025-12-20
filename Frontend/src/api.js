@@ -1,9 +1,15 @@
 // api.js
 import axios from "axios";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? "http://localhost:3000/api" : ""); // prod must provide VITE_API_URL
 
 export const api = axios.create({ baseURL: API_BASE_URL });
+
+if (!API_BASE_URL) {
+  console.error("Missing VITE_API_URL in production build.");
+}
 
 // Intercept clear backend errors -> throw Error("message (CODE)")
 api.interceptors.response.use(
