@@ -13,6 +13,7 @@ const pool = new Pool({
   database: process.env.DB_NAME || "Proyecto_Final_DB",
   password: process.env.DB_PASSWORD || "postgres",
   port: Number(process.env.DB_PORT) || 5432,
+  ssl: process.env.DB_SSL === "false" ? false : { rejectUnauthorized: false },
 });
 
 const app = express();
@@ -914,8 +915,8 @@ app.use((req, res) => {
 /* =========================
    Server start
    ========================= */
-app.listen(port, async () => {
-  console.log(`Server running at http://localhost:${port}`);
+app.listen(port, "0.0.0.0", async () => {
+  console.log(`Server running on port ${port}`);
   try {
     const client = await pool.connect();
     try {
