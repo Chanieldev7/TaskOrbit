@@ -44,7 +44,7 @@ function cleanForm(data) {
 
 export default function KanbanPage() {
   const theme = useTheme();
-  // Detectamos si es móvil
+  // Detect mobile
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [tasks, setTasks] = useState([]);
@@ -166,24 +166,20 @@ export default function KanbanPage() {
   };
 
   const handleDrag = (e) => {
-    // Detectar posición del ratón/dedo en la ventana
+    // Detect mouse/finger position
     const { clientY, clientX } = e;
 
-    // Configuración de zonas sensibles (en pixeles desde el borde)
+    // Configure sensitive zones (in pixels from the border)
     const edgeSize = 80;
-    const step = 25; // Velocidad de scroll
+    const step = 25; // Scroll speed
 
-    // 1. SCROLL VERTICAL (Arriba / Abajo) - Prioridad en Móvil
-    // Si arrastra muy arriba
     if (clientY < edgeSize) {
       window.scrollBy(0, -step);
     }
-    // Si arrastra muy abajo
     else if (clientY > window.innerHeight - edgeSize) {
       window.scrollBy(0, step);
     }
 
-    // 2. SCROLL HORIZONTAL (Solo para versión Desktop)
     if (!isMobile) {
       const container = boardRef.current;
       if (container) {
@@ -229,20 +225,17 @@ export default function KanbanPage() {
       <Draggable
         key={`${task.id}-${dragRerenderKey}`}
         nodeRef={draggableNodeRef}
-        onDrag={handleDrag} // Activamos el scroll al arrastrar
+        onDrag={handleDrag}
         onStop={(e, data) => handleDragStop(task, e, data)}
         cancel=".no-drag"
-      // En móvil, a veces ayuda bloquear el eje X si solo quieres subir/bajar, 
-      // pero para Kanban queremos libertad.
       >
         <Card
           ref={draggableNodeRef}
           sx={{
-            mb: 1, // Margen pequeño entre tarjetas
+            mb: 1,
             p: 1.5,
-            borderRadius: 1,
+            borderRadius: 0.7,
             cursor: "grab",
-            // Estilos importantes para el arrastre visual
             position: "relative",
             zIndex: 1,
             "&:active": { cursor: "grabbing" },
@@ -310,19 +303,15 @@ export default function KanbanPage() {
       <Box
         ref={(el) => { colRefs.current[stage] = el; }}
         sx={{
-          // IMPORTANTE: Altura adaptativa en móvil
           height: isMobile ? "auto" : "100%",
           display: "flex",
           flexDirection: "column",
-          // Un fondo sutil para identificar el área de drop incluso si está vacía
           bgcolor: alpha(config.color, 0.05),
-          borderRadius: 2,
+          borderRadius: 0.7,
           p: 1,
-          // MinHeight para asegurar que haya donde soltar si no hay tareas
           minHeight: "140px"
         }}
       >
-        {/* Header de la Columna */}
         <Box display="flex" alignItems="center" justifyContent="space-between" mb={1.5} px={0.5}>
           <Box display="flex" alignItems="center" gap={1}>
             <Box sx={{ color: config.color }}>{config.icon}</Box>
@@ -333,16 +322,16 @@ export default function KanbanPage() {
           <Chip label={tasksInStage.length} size="small" sx={{ height: 20, fontSize: "0.7rem", bgcolor: config.color, color: "white" }} />
         </Box>
 
-        {/* Lista de Tareas */}
+        {/* Tasks */}
         <Box sx={{ flexGrow: 1 }}>
           {tasksInStage.map((task) => <TaskCard key={task.id} task={task} />)}
 
-          {/* Placeholder más discreto si está vacío */}
+          {/* Placeholder */}
           {tasksInStage.length === 0 && (
             <Box
               sx={{
                 border: `1px dashed ${theme.palette.divider}`,
-                borderRadius: 1,
+                borderRadius: 0.7,
                 p: 2,
                 textAlign: "center",
                 color: "text.disabled",
@@ -360,17 +349,15 @@ export default function KanbanPage() {
   return (
     <Box sx={{
       p: 0,
-      // En móvil permitimos que la página crezca (scroll nativo vertical).
-      // En desktop fijamos el alto para tener scroll interno horizontal.
       height: isMobile ? "auto" : "100vh",
       display: "flex",
       flexDirection: "column",
-      overflowX: "hidden" // Evitar scroll horizontal indeseado en móvil
+      overflowX: "hidden"
     }}>
 
-      {/* Header Página */}
+      {/* Header Page */}
       <Box display="flex" justifyContent="space-between" alignItems="center" px={2} pt={2} pb={1}>
-        <Typography variant="h5" fontWeight={800}>TaskOrbit</Typography>
+        <Typography variant="h5" fontWeight={800}>Kanban Board</Typography>
         <Button
           variant="contained"
           startIcon={<AddIcon />}
@@ -381,22 +368,16 @@ export default function KanbanPage() {
         </Button>
       </Box>
 
-      {/* LAYOUT ADAPTABLE:
-          - xs: column (vertical)
-          - md: row (horizontal)
-      */}
+      {/* LAYOUT ADAPTABLE */}
       <Box
         ref={boardRef}
         sx={{
           display: "flex",
-          // CAMBIO CLAVE: Dirección de flex cambia según dispositivo
           flexDirection: { xs: "column", md: "row" },
-          // Ajustamos el gap: más pequeño en móvil para que estén juntas
           gap: { xs: 1, md: 2 },
           px: 2,
-          pb: 4, // Espacio al final para poder arrastrar la última tarjeta cómodamente
+          pb: 4,
 
-          // Configuración Desktop (Scroll Horizontal)
           overflowX: { xs: "hidden", md: "auto" },
           overflowY: { xs: "visible", md: "hidden" },
           height: { xs: "auto", md: "100%" },
@@ -407,12 +388,13 @@ export default function KanbanPage() {
           <Box
             key={stage}
             sx={{
-              // En móvil: Ancho completo (100%)
-              // En Desktop: Ancho fijo (300px)
+              // In Mobile (100%)
+              // In Desktop: width (300px)
               width: { xs: "100%", md: "320px" },
               minWidth: { xs: "100%", md: "300px" },
               flexShrink: 0,
-              // En móvil la altura es automática (según contenido)
+              // In Mobile (auto)
+              // In Desktop: height (100%)
               height: { xs: "auto", md: "100%" }
             }}
           >
@@ -422,8 +404,6 @@ export default function KanbanPage() {
       </Box>
 
       {/* --- Dialogs (Create/Edit, Delete, Toast) --- */}
-      {/* (Mantengo tus diálogos exactamente igual, solo los minimizo aquí por espacio, 
-           pero en el código final pégalos completos como los tenías) */}
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="md">
         <DialogTitle>{editing ? "Edit Task" : "Create Task"}</DialogTitle>
         <DialogContent>

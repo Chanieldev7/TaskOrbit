@@ -49,10 +49,8 @@ export function AppLayout({ activePage, onChangePage, children }) {
         flexDirection: "column",
         bgcolor: "#101418",
         color: "common.white",
-        // CAMBIO 1: Reducimos padding vertical (de py:3 a pt:2, pb:1) para ganar espacio
         pt: 2,
         pb: 1,
-        // CAMBIO 2: Evitamos que el contenedor principal tenga scroll
         overflow: "hidden"
       }}
     >
@@ -66,7 +64,6 @@ export function AppLayout({ activePage, onChangePage, children }) {
           alignItems: "center",
           justifyContent: "flex-start",
           cursor: "pointer",
-          // CAMBIO 3: Evita que el logo se encoja si falta espacio
           flexShrink: 0,
           "&:hover": { opacity: 0.9 }
         }}
@@ -88,11 +85,9 @@ export function AppLayout({ activePage, onChangePage, children }) {
         sx={{
           flexGrow: 1,
           px: 1,
-          // CAMBIO 4: Scroll interno SOLO para el menú si la pantalla es muy pequeña.
-          // Esto mantiene el footer siempre visible abajo.
           overflowY: "auto",
-          "&::-webkit-scrollbar": { display: "none" }, // Opcional: Ocultar barra de scroll visualmente
-          scrollbarWidth: "none" // Para Firefox
+          "&::-webkit-scrollbar": { display: "none" },
+          scrollbarWidth: "none"
         }}
       >
         {menuItems.map((item) => {
@@ -151,14 +146,13 @@ export function AppLayout({ activePage, onChangePage, children }) {
         sx={{
           px: 3,
           pb: 2,
-          pt: 1, // Un poco de aire arriba del footer
+          pt: 1,
           opacity: 0.7,
-          // CAMBIO 5: Evita que el footer se aplaste o desaparezca
           flexShrink: 0
         }}
       >
         <Typography variant="caption" display="block">
-          v1.0.0
+          v2.1.0
         </Typography>
         <Typography variant="caption">
           © 2025 Chaniel J. López Soto
@@ -211,7 +205,7 @@ export function AppLayout({ activePage, onChangePage, children }) {
                 boxSizing: "border-box",
                 width: drawerWidth,
                 border: "none",
-                bgcolor: "#101418" // Aseguramos fondo oscuro también en el paper
+                bgcolor: "#101418"
               }
             }}
           >
@@ -248,10 +242,6 @@ export function AppLayout({ activePage, onChangePage, children }) {
       >
         {children}
 
-        {/* Footer mobile (Contenido principal) 
-            Este footer aparece AL FINAL del contenido principal. 
-            Si quieres eliminarlo porque ya está en el sidebar, puedes borrar este bloque.
-        */}
         <Box
           component="footer"
           sx={{
@@ -265,7 +255,7 @@ export function AppLayout({ activePage, onChangePage, children }) {
             gap: 1
           }}
         >
-          <Typography variant="caption">v1.0.0</Typography>
+          <Typography variant="caption">v2.1.0</Typography>
           <Typography variant="caption">
             © 2025 Chaniel J. López Soto
           </Typography>
