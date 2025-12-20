@@ -49,19 +49,25 @@ export function AppLayout({ activePage, onChangePage, children }) {
         flexDirection: "column",
         bgcolor: "#101418",
         color: "common.white",
-        py: 3
+        // CAMBIO 1: Reducimos padding vertical (de py:3 a pt:2, pb:1) para ganar espacio
+        pt: 2,
+        pb: 1,
+        // CAMBIO 2: Evitamos que el contenedor principal tenga scroll
+        overflow: "hidden"
       }}
     >
       {/* Logo TaskOrbit (clickeable) */}
       <Box
         onClick={() => handleSelect("kanban")}
         sx={{
-          px: 2,                // ⬅️ más a la izquierda
+          px: 2,
           mb: 3,
           display: "flex",
           alignItems: "center",
           justifyContent: "flex-start",
           cursor: "pointer",
+          // CAMBIO 3: Evita que el logo se encoja si falta espacio
+          flexShrink: 0,
           "&:hover": { opacity: 0.9 }
         }}
       >
@@ -70,7 +76,7 @@ export function AppLayout({ activePage, onChangePage, children }) {
           src={logo}
           alt="TaskOrbit Logo"
           sx={{
-            width: 180,          // ⬆️ más grande
+            width: 180,
             height: "auto",
             objectFit: "contain"
           }}
@@ -78,7 +84,17 @@ export function AppLayout({ activePage, onChangePage, children }) {
       </Box>
 
       {/* Menú */}
-      <List sx={{ flexGrow: 1, px: 1 }}>
+      <List
+        sx={{
+          flexGrow: 1,
+          px: 1,
+          // CAMBIO 4: Scroll interno SOLO para el menú si la pantalla es muy pequeña.
+          // Esto mantiene el footer siempre visible abajo.
+          overflowY: "auto",
+          "&::-webkit-scrollbar": { display: "none" }, // Opcional: Ocultar barra de scroll visualmente
+          scrollbarWidth: "none" // Para Firefox
+        }}
+      >
         {menuItems.map((item) => {
           const isActive = activePage === item.id;
 
@@ -131,7 +147,16 @@ export function AppLayout({ activePage, onChangePage, children }) {
       </List>
 
       {/* Footer sidebar */}
-      <Box sx={{ px: 3, pb: 2, opacity: 0.7 }}>
+      <Box
+        sx={{
+          px: 3,
+          pb: 2,
+          pt: 1, // Un poco de aire arriba del footer
+          opacity: 0.7,
+          // CAMBIO 5: Evita que el footer se aplaste o desaparezca
+          flexShrink: 0
+        }}
+      >
         <Typography variant="caption" display="block">
           v1.0.0
         </Typography>
@@ -185,7 +210,8 @@ export function AppLayout({ activePage, onChangePage, children }) {
               "& .MuiDrawer-paper": {
                 boxSizing: "border-box",
                 width: drawerWidth,
-                border: "none"
+                border: "none",
+                bgcolor: "#101418" // Aseguramos fondo oscuro también en el paper
               }
             }}
           >
@@ -200,7 +226,8 @@ export function AppLayout({ activePage, onChangePage, children }) {
               "& .MuiDrawer-paper": {
                 boxSizing: "border-box",
                 width: drawerWidth,
-                border: "none"
+                border: "none",
+                bgcolor: "#101418"
               }
             }}
           >
@@ -221,7 +248,10 @@ export function AppLayout({ activePage, onChangePage, children }) {
       >
         {children}
 
-        {/* Footer mobile */}
+        {/* Footer mobile (Contenido principal) 
+            Este footer aparece AL FINAL del contenido principal. 
+            Si quieres eliminarlo porque ya está en el sidebar, puedes borrar este bloque.
+        */}
         <Box
           component="footer"
           sx={{
