@@ -813,6 +813,13 @@ app.get("/ai/daily-summary", async (req, res) => {
       typeof req.query.tz === "string" && req.query.tz.trim()
         ? req.query.tz.trim()
         : undefined;
+    const todayISO = (tz = process.env.APP_TZ || "America/Puerto_Rico") =>
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: tz,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
     const today = todayISO(tz);
     const assigneeId = req.query.assignee_id ? Number(req.query.assignee_id) : null;
 
