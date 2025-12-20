@@ -152,7 +152,7 @@ async function ensureCategoryUniques() {
    USERS CRUD
    ========================= */
 // Get all users
-app.get("/api/users", async (_req, res) => {
+app.get("/users", async (_req, res) => {
   try {
     const { rows } = await pool.query(
       "SELECT id, name, lastname, email FROM users ORDER BY id ASC"
@@ -165,7 +165,7 @@ app.get("/api/users", async (_req, res) => {
 });
 
 // Create user
-app.post("/api/users", async (req, res) => {
+app.post("/users", async (req, res) => {
   try {
     const name = (req.body?.name ?? "").trim();
     const lastname = (req.body?.lastname ?? "").trim();
@@ -210,7 +210,7 @@ app.post("/api/users", async (req, res) => {
 });
 
 // Update user
-app.put("/api/users/:id", async (req, res) => {
+app.put("/users/:id", async (req, res) => {
   try {
     const id = parseId(req.params.id);
     if (!id)
@@ -258,7 +258,7 @@ app.put("/api/users/:id", async (req, res) => {
 });
 
 // Delete user
-app.delete("/api/users/:id", async (req, res) => {
+app.delete("/users/:id", async (req, res) => {
   try {
     const id = parseId(req.params.id);
     if (!id)
@@ -290,7 +290,7 @@ app.delete("/api/users/:id", async (req, res) => {
    CATEGORIES CRUD
    ========================= */
 // Get all categories
-app.get("/api/categories", async (_req, res) => {
+app.get("/categories", async (_req, res) => {
   try {
     const { rows } = await pool.query(
       "SELECT id, name, color FROM categories ORDER BY id ASC"
@@ -303,7 +303,7 @@ app.get("/api/categories", async (_req, res) => {
 });
 
 // Create category
-app.post("/api/categories", async (req, res) => {
+app.post("/categories", async (req, res) => {
   try {
     const name = (req.body?.name ?? "").trim();
     let color = (req.body?.color ?? "").trim();
@@ -348,7 +348,7 @@ app.post("/api/categories", async (req, res) => {
 });
 
 // Update category
-app.put("/api/categories/:id", async (req, res) => {
+app.put("/categories/:id", async (req, res) => {
   try {
     const id = parseId(req.params.id);
     if (!id)
@@ -399,7 +399,7 @@ app.put("/api/categories/:id", async (req, res) => {
 });
 
 // Delete category
-app.delete("/api/categories/:id", async (req, res) => {
+app.delete("/categories/:id", async (req, res) => {
   try {
     const id = parseId(req.params.id);
     if (!id)
@@ -431,7 +431,7 @@ app.delete("/api/categories/:id", async (req, res) => {
    TASKS CRUD
    ========================= */
 // Get all tasks (with joins)
-app.get("/api/tasks", async (_req, res) => {
+app.get("/tasks", async (_req, res) => {
   try {
     const { rows } = await pool.query(`
       SELECT
@@ -460,7 +460,7 @@ app.get("/api/tasks", async (_req, res) => {
 });
 
 // Create task
-app.post("/api/tasks", async (req, res) => {
+app.post("/tasks", async (req, res) => {
   try {
     const title = (req.body?.title ?? "").trim();
     const description = (req.body?.description ?? "").trim();
@@ -524,7 +524,7 @@ app.post("/api/tasks", async (req, res) => {
 });
 
 // Update task (full update)
-app.put("/api/tasks/:id", async (req, res) => {
+app.put("/tasks/:id", async (req, res) => {
   try {
     const id = parseId(req.params.id);
     if (!id)
@@ -601,7 +601,7 @@ app.put("/api/tasks/:id", async (req, res) => {
 });
 
 // Delete task
-app.delete("/api/tasks/:id", async (req, res) => {
+app.delete("/tasks/:id", async (req, res) => {
   try {
     const id = parseId(req.params.id);
     if (!id)
@@ -620,7 +620,7 @@ app.delete("/api/tasks/:id", async (req, res) => {
 });
 
 // Update task stage (partial) + auto story_points
-app.patch("/api/tasks/:id/stage", async (req, res) => {
+app.patch("/tasks/:id/stage", async (req, res) => {
   try {
     const id = parseId(req.params.id);
     const stage = (req.body?.stage ?? "").trim();
@@ -660,15 +660,15 @@ app.patch("/api/tasks/:id/stage", async (req, res) => {
    ========================= */
 
 /**
- * GET /api/stats/storypoints-by-user
+ * GET /stats/storypoints-by-user
  * Query:
- *   include_unassigned=0|1 (default 0)
- *   include_done=0|1 (default 1)
+ * include_unassigned=0|1 (default 0)
+ * include_done=0|1 (default 1)
  *
  * Returns:
- *   [{ user_id, name, lastname, email, total_points, points_by_stage: {Backlog, In Progress, Review, Done} }]
+ * [{ user_id, name, lastname, email, total_points, points_by_stage: {Backlog, In Progress, Review, Done} }]
  */
-app.get("/api/stats/storypoints-by-user", async (req, res) => {
+app.get("/stats/storypoints-by-user", async (req, res) => {
   try {
     const includeUnassigned = String(req.query.include_unassigned ?? "0") === "1";
     const includeDone = String(req.query.include_done ?? "1") === "1";
@@ -732,14 +732,14 @@ app.get("/api/stats/storypoints-by-user", async (req, res) => {
 });
 
 /**
- * GET /api/users/:id/storypoints
+ * GET /users/:id/storypoints
  * Query:
- *   include_done=0|1 (default 1)
+ * include_done=0|1 (default 1)
  *
  * Returns:
- *   { user_id, total_points, points_by_stage: {...} }
+ * { user_id, total_points, points_by_stage: {...} }
  */
-app.get("/api/users/:id/storypoints", async (req, res) => {
+app.get("/users/:id/storypoints", async (req, res) => {
   try {
     const userId = parseId(req.params.id);
     if (!userId) {
@@ -806,16 +806,8 @@ app.get("/api/users/:id/storypoints", async (req, res) => {
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-const todayISO = (tz = process.env.APP_TZ || "America/Puerto_Rico") =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-
-// GET /api/ai/daily-summary?assignee_id=3&tz=America/Puerto_Rico
-app.get("/api/ai/daily-summary", async (req, res) => {
+// GET /ai/daily-summary?assignee_id=3&tz=America/Puerto_Rico
+app.get("/ai/daily-summary", async (req, res) => {
   try {
     const tz =
       typeof req.query.tz === "string" && req.query.tz.trim()
