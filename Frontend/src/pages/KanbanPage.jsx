@@ -44,8 +44,8 @@ function cleanForm(data) {
 
 export default function KanbanPage() {
   const theme = useTheme();
-  // Detect mobile
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  // Detect mobile (Breakpoints: xs, sm)
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
   const [tasks, setTasks] = useState([]);
   const [users, setUsers] = useState([]);
@@ -153,7 +153,8 @@ export default function KanbanPage() {
     }
   };
 
-  // ---------- Drag Logic & Auto Scroll Vertical ----------
+  // ---------- Drag Logic & Auto Scroll ----------
+  // Handles vertical scroll for mobile (Window) and horizontal for desktop (Container)
 
   const detectStageFromPoint = (x, y) => {
     for (const stage of STAGES) {
@@ -166,20 +167,20 @@ export default function KanbanPage() {
   };
 
   const handleDrag = (e) => {
-    // Detect mouse/finger position
     const { clientY, clientX } = e;
-
-    // Configure sensitive zones (in pixels from the border)
     const edgeSize = 80;
-    const step = 25; // Scroll speed
+    const step = 25;
 
-    if (clientY < edgeSize) {
-      window.scrollBy(0, -step);
-    }
-    else if (clientY > window.innerHeight - edgeSize) {
-      window.scrollBy(0, step);
+    // Mobile Logic: Scroll Window Vertically
+    if (isMobile) {
+      if (clientY < edgeSize) {
+        window.scrollBy(0, -step);
+      } else if (clientY > window.innerHeight - edgeSize) {
+        window.scrollBy(0, step);
+      }
     }
 
+    // Desktop Logic: Scroll Container Horizontally
     if (!isMobile) {
       const container = boardRef.current;
       if (container) {
@@ -200,7 +201,7 @@ export default function KanbanPage() {
     const targetStage = detectStageFromPoint(centerX, centerY);
 
     if (!targetStage || targetStage === task.stage) {
-      setDragRerenderKey((k) => k + 1); // Reset position
+      setDragRerenderKey((k) => k + 1);
       return;
     }
     try {
@@ -281,7 +282,6 @@ export default function KanbanPage() {
           <Collapse in={expanded} timeout="auto" unmountOnExit>
             <Box mt={2} className="no-drag">
               {task.description && <Typography variant="body2" paragraph>{task.description}</Typography>}
-              {/* Actions */}
               <Divider sx={{ my: 1 }} />
               <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
                 <Button size="small" onClick={(e) => { e.stopPropagation(); handleEdit(task); }}>Edit</Button>
@@ -297,12 +297,14 @@ export default function KanbanPage() {
   const KanbanColumn = ({ stage }) => {
     const config = STAGE_CONFIG[stage];
     const tasksInStage = tasksByStage[stage] || [];
-    const pts = pointsForStage(stage);
 
     return (
       <Box
         ref={(el) => { colRefs.current[stage] = el; }}
         sx={{
+          // RESTORED DESKTOP LOGIC:
+          // Desktop: 100% height (fills screen)
+          // Mobile: "auto" height (compact stack)
           height: isMobile ? "auto" : "100%",
           display: "flex",
           flexDirection: "column",
@@ -322,11 +324,8 @@ export default function KanbanPage() {
           <Chip label={tasksInStage.length} size="small" sx={{ height: 20, fontSize: "0.7rem", bgcolor: config.color, color: "white" }} />
         </Box>
 
-        {/* Tasks */}
         <Box sx={{ flexGrow: 1 }}>
           {tasksInStage.map((task) => <TaskCard key={task.id} task={task} />)}
-
-          {/* Placeholder */}
           {tasksInStage.length === 0 && (
             <Box
               sx={{
@@ -349,10 +348,14 @@ export default function KanbanPage() {
   return (
     <Box sx={{
       p: 0,
+      // RESTORED DESKTOP LOGIC:
+      // Desktop: 100vh (fixed screen)
+      // Mobile: "auto" (scrollable window)
       height: isMobile ? "auto" : "100vh",
       display: "flex",
       flexDirection: "column",
-      overflowX: "hidden"
+      // Prevent double scrolling
+      overflowX: "hidden",
     }}>
 
       {/* Header Page */}
@@ -368,18 +371,26 @@ export default function KanbanPage() {
         </Button>
       </Box>
 
-      {/* LAYOUT ADAPTABLE */}
+      {/* MAIN BOARD CONTAINER */}
       <Box
         ref={boardRef}
         sx={{
           display: "flex",
+          // Layout switch: Column (Mobile) vs Row (Desktop)
           flexDirection: { xs: "column", md: "row" },
           gap: { xs: 1, md: 2 },
           px: 2,
           pb: 4,
 
+          // Scroll switch:
+          // Mobile: No horizontal scroll (items fit 100%), window handles vertical
+          // Desktop: Horizontal scroll enabled, vertical handled inside columns if needed
           overflowX: { xs: "hidden", md: "auto" },
           overflowY: { xs: "visible", md: "hidden" },
+
+          // Height switch:
+          // Mobile: auto (grows down)
+          // Desktop: 100% (stays inside view)
           height: { xs: "auto", md: "100%" },
           alignItems: "flex-start",
         }}
@@ -388,13 +399,15 @@ export default function KanbanPage() {
           <Box
             key={stage}
             sx={{
-              // In Mobile (100%)
-              // In Desktop: width (300px)
+              // RESTORED DESKTOP LOGIC:
+              // Mobile: 100% width
+              // Desktop: 320px fixed width
               width: { xs: "100%", md: "320px" },
               minWidth: { xs: "100%", md: "300px" },
               flexShrink: 0,
-              // In Mobile (auto)
-              // In Desktop: height (100%)
+
+              // Mobile: Auto height (compact)
+              // Desktop: 100% height (fill vertical space)
               height: { xs: "auto", md: "100%" }
             }}
           >
@@ -403,7 +416,7 @@ export default function KanbanPage() {
         ))}
       </Box>
 
-      {/* --- Dialogs (Create/Edit, Delete, Toast) --- */}
+      {/* --- Dialogs & Snackbar (Same as before) --- */}
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="md">
         <DialogTitle>{editing ? "Edit Task" : "Create Task"}</DialogTitle>
         <DialogContent>
